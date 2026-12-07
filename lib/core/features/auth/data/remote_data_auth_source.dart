@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:dental_app/core/features/auth/data/membership_model.dart';
 import 'package:dental_app/core/features/auth/data/tenant_option_model.dart';
 import 'package:dental_app/core/features/auth/data/user_model.dart';
-import 'package:dental_app/core/helpers/api_client.dart';
+import 'package:dental_app/core/helpers/api_client.dart' show ApiClient, ApiException;
 import 'package:dental_app/core/helpers/user_storage.dart';
 
 class AuthRemoteDataSource {
@@ -60,13 +60,12 @@ class AuthRemoteDataSource {
       final List data = jsonDecode(response.body);
       return data.map((e) => TenantOption.fromJson(e)).toList();
     } else {
-      throw Exception(
-          'Erreur résolution caisse: ${response.statusCode} - ${response.body}');
+      throw ApiException(response.statusCode, response.body);
     }
   }
 
   Future<UserModel> login(String email, String password) async {
-    
+
     final response = await client.post(
       '/user-service/auth/login',
       auth: false,
@@ -79,8 +78,7 @@ class AuthRemoteDataSource {
     if (response.statusCode == 200) {
       return UserModel.fromJson(jsonDecode(response.body));
     } else {
-      throw Exception(
-          'Login failed: ${response.statusCode} - ${response.body}');
+      throw ApiException(response.statusCode, response.body);
     }
   }
 
@@ -110,8 +108,7 @@ class AuthRemoteDataSource {
     if (response.statusCode == 200) {
       return UserModel.fromJson(jsonDecode(response.body));
     } else {
-      throw Exception(
-          'Signup failed: ${response.statusCode} - ${response.body}');
+      throw ApiException(response.statusCode, response.body);
     }
   }
 }

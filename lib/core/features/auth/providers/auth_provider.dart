@@ -1,6 +1,8 @@
 import 'package:dental_app/core/features/auth/data/tenant_option_model.dart';
 import 'package:dental_app/core/features/auth/domain/repositories/auth_repository.dart';
+import 'package:dental_app/core/helpers/api_client.dart' show ApiException;
 import 'package:dental_app/core/helpers/user_storage.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:dental_app/core/features/auth/domain/entities/user_entity.dart';
 import 'package:dental_app/core/features/auth/usecases/login_user.dart';
@@ -12,6 +14,30 @@ class AuthProvider extends ChangeNotifier {
   final SignupUser signupUser;
 
   AuthProvider(this.authRepository, this.loginUser, this.signupUser);
+
+  /// Traduit une erreur technique en message sûr pour l'utilisateur : ne
+  /// jamais afficher le code HTTP brut ni le corps de réponse backend
+  /// (JSON d'erreur, stack trace...) sur un écran d'authentification. Le
+  /// détail technique reste dans les logs de debug uniquement.
+  String _safeAuthError(Object e) {
+    if (kDebugMode) {
+      // ignore: avoid_print
+      print('Auth error: $e');
+    }
+    if (e is ApiException) {
+      switch (e.statusCode) {
+        case 401:
+          return 'Numéro ou mot de passe incorrect';
+        case 403:
+          return 'Accès refusé';
+        case 404:
+          return 'Compte introuvable';
+        default:
+          return 'Une erreur est survenue. Veuillez réessayer.';
+      }
+    }
+    return 'Une erreur est survenue. Vérifiez votre connexion et réessayez.';
+  }
 
   bool isLoading = false;
   User? user;
@@ -72,7 +98,7 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      error = e.toString();
+      error = _safeAuthError(e);
       return false;
     } finally {
       isLoading = false;
@@ -107,7 +133,7 @@ class AuthProvider extends ChangeNotifier {
 
       return await _loginWithSubdomain(options.first.subdomain, email, password);
     } catch (e) {
-      error = e.toString();
+      error = _safeAuthError(e);
       return false;
     } finally {
       isLoading = false;
@@ -129,7 +155,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       return await _loginWithSubdomain(option.subdomain, email, password);
     } catch (e) {
-      error = e.toString();
+      error = _safeAuthError(e);
       return false;
     } finally {
       isLoading = false;
@@ -180,7 +206,7 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      error = e.toString();
+      error = _safeAuthError(e);
       return false;
     } finally {
       isLoading = false;

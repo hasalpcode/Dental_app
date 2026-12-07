@@ -5,6 +5,20 @@ import 'package:dental_app/core/config/app_config.dart';
 import 'package:dental_app/core/helpers/user_storage.dart';
 import 'package:http/http.dart' as http;
 
+/// Erreur API structurée : porte le code HTTP et le corps brut séparément,
+/// pour que l'UI puisse choisir un message sûr à afficher (voir
+/// AuthProvider) sans jamais exposer le corps de reponse brut (JSON
+/// d'erreur backend, stack trace, etc.) a l'utilisateur final.
+class ApiException implements Exception {
+  final int statusCode;
+  final String body;
+
+  ApiException(this.statusCode, this.body);
+
+  @override
+  String toString() => 'ApiException($statusCode): $body';
+}
+
 /// Client HTTP unique partagé par toute l'app : centralise la base URL et
 /// pose automatiquement Authorization + X-Tenant-Subdomain sur chaque
 /// requête, au lieu de dupliquer cette logique dans chaque source de
