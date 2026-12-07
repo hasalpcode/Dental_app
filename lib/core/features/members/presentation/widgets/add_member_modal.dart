@@ -21,6 +21,7 @@ class _AddMemberModalState extends State<AddMemberModal> {
   final addressController = TextEditingController();
   final carteMembreController = TextEditingController();
 
+  String? situationMatrimoniale;
   bool isLoading = false;
 
   @override
@@ -31,6 +32,7 @@ class _AddMemberModalState extends State<AddMemberModal> {
       phoneController.text = widget.member!.tel;
       addressController.text = widget.member!.addresse;
       carteMembreController.text = widget.member!.carteMembre ?? '';
+      situationMatrimoniale = widget.member!.situationMatrimoniale?.toUpperCase();
     }
   }
 
@@ -67,6 +69,7 @@ class _AddMemberModalState extends State<AddMemberModal> {
         carteMembre: carteMembreController.text.trim().isEmpty
             ? null
             : carteMembreController.text.trim(),
+        situationMatrimoniale: situationMatrimoniale,
       );
 
       print(
@@ -182,6 +185,30 @@ class _AddMemberModalState extends State<AddMemberModal> {
                           borderSide: BorderSide.none,
                         ),
                       ),
+                    ),
+
+                    const SizedBox(height: 15),
+
+                    // SITUATION MATRIMONIALE
+                    DropdownButtonFormField<String>(
+                      value: situationMatrimoniale,
+                      decoration: InputDecoration(
+                        labelText: "Situation matrimoniale",
+                        filled: true,
+                        fillColor: Colors.grey[100],
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(15),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                      items: Member.situationMatrimonialeLabels.entries
+                          .map((e) => DropdownMenuItem(
+                                value: e.key,
+                                child: Text(e.value),
+                              ))
+                          .toList(),
+                      onChanged: (value) =>
+                          setState(() => situationMatrimoniale = value),
                     ),
 
                     const SizedBox(height: 25),

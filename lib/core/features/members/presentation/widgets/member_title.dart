@@ -60,6 +60,11 @@ class MemberTile extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(member.tel,
                     style: TextStyle(fontSize: 14, color: Colors.grey[600])),
+                if (member.situationMatrimonialeLabel != null) ...[
+                  const SizedBox(height: 2),
+                  Text(member.situationMatrimonialeLabel!,
+                      style: TextStyle(fontSize: 13, color: Colors.grey[500])),
+                ],
               ],
             ),
           ),

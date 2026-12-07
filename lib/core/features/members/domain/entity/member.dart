@@ -35,4 +35,14 @@ class Member {
   }
 
   bool get isMarried => situationMatrimoniale?.toUpperCase() == 'MARIE';
+
+  static const Map<String, String> situationMatrimonialeLabels = {
+    'CELIBATAIRE': 'Célibataire',
+    'MARIE': 'Marié(e)',
+    'DIVORCE': 'Divorcé(e)',
+    'VEUF': 'Veuf/Veuve',
+  };
+
+  String? get situationMatrimonialeLabel =>
+      situationMatrimonialeLabels[situationMatrimoniale?.toUpperCase()];
 }
