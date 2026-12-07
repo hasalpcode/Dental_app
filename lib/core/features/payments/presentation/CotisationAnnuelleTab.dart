@@ -113,7 +113,8 @@ class _CotisationAnnuelleTabState extends State<CotisationAnnuelleTab> {
               ? _buildMemberError(_memberError!)
               : SingleChildScrollView(
                   padding: const EdgeInsets.all(20),
-                  child: Center(
+                  child: Align(
+                    alignment: Alignment.topCenter,
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 480),
                       child: Column(
