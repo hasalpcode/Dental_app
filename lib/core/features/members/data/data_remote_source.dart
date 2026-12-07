@@ -29,6 +29,18 @@ class MemberRemoteDataSource {
     }
   }
 
+  /// Null si cet utilisateur n'a aucune fiche membre associée.
+  Future<MemberModel?> getMemberByUserId(int userId) async {
+    final response =
+        await client.get('/member-service/api/membres/by-user/$userId');
+
+    if (response.statusCode == 404) return null;
+    if (response.statusCode == 200) {
+      return MemberModel.fromJson(jsonDecode(response.body));
+    }
+    throw Exception('Erreur récupération du membre: ${response.statusCode}');
+  }
+
   Future<MemberModel> addMember(MemberModel member) async {
     final addUserMember = await client.post(
       '/user-service/auth/register',

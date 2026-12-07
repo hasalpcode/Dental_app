@@ -15,6 +15,11 @@ class MemberRepositoryImpl implements MemberRepository {
   }
 
   @override
+  Future<Member?> getMemberByUserId(int userId) async {
+    return await dataSource.getMemberByUserId(userId);
+  }
+
+  @override
   Future<Member> addMember(Member member) async {
     return await dataSource.addMember(
       MemberModel.fromEntity(member),

@@ -113,46 +113,53 @@ class _CotisationAnnuelleTabState extends State<CotisationAnnuelleTab> {
               ? _buildMemberError(_memberError!)
               : SingleChildScrollView(
                   padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (isAdmin) ...[
-                        _buildMemberPicker(),
-                        const SizedBox(height: 15),
-                      ],
-                      _buildYearSelector(),
-                      const SizedBox(height: 20),
-                      if (_selectedMember != null)
-                        Text(
-                          _selectedMember!.displayName,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w600, fontSize: 16),
-                        )
-                      else if (isAdmin)
-                        const Text(
-                          'Sélectionnez un membre pour voir sa situation.',
-                          style: TextStyle(color: Colors.grey),
-                        ),
-                      const SizedBox(height: 15),
-                      if (_selectedMember != null)
-                        BlocBuilder<CotisationsAnnuellesCubit,
-                            CotisationsAnnuellesState>(
-                          builder: (context, state) {
-                            if (state.isLoading) {
-                              return const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 40),
-                                child:
-                                    Center(child: CircularProgressIndicator()),
-                              );
-                            }
-                            if (state.error != null) {
-                              return Text(state.error!,
-                                  style: const TextStyle(color: Colors.red));
-                            }
-                            return _buildMonthsGrid(state.moisVerses);
-                          },
-                        ),
-                    ],
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 480),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (isAdmin) ...[
+                            _buildMemberPicker(),
+                            const SizedBox(height: 15),
+                          ],
+                          _buildYearSelector(),
+                          const SizedBox(height: 20),
+                          if (_selectedMember != null)
+                            Text(
+                              _selectedMember!.displayName,
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w600, fontSize: 16),
+                            )
+                          else if (isAdmin)
+                            const Text(
+                              'Sélectionnez un membre pour voir sa situation.',
+                              style: TextStyle(color: Colors.grey),
+                            ),
+                          const SizedBox(height: 15),
+                          if (_selectedMember != null)
+                            BlocBuilder<CotisationsAnnuellesCubit,
+                                CotisationsAnnuellesState>(
+                              builder: (context, state) {
+                                if (state.isLoading) {
+                                  return const Padding(
+                                    padding:
+                                        EdgeInsets.symmetric(vertical: 40),
+                                    child: Center(
+                                        child: CircularProgressIndicator()),
+                                  );
+                                }
+                                if (state.error != null) {
+                                  return Text(state.error!,
+                                      style:
+                                          const TextStyle(color: Colors.red));
+                                }
+                                return _buildMonthsGrid(state.moisVerses);
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
     );
@@ -168,74 +175,75 @@ class _CotisationAnnuelleTabState extends State<CotisationAnnuelleTab> {
   }
 
   Widget _buildMemberPicker() {
-    return BlocBuilder<MembersCubit, MembersState>(
-      builder: (context, state) {
-        return Autocomplete<Member>(
-          initialValue: TextEditingValue(
-            text: _selectedMember?.displayName ?? '',
-          ),
-          displayStringForOption: (m) => m.displayName,
-          optionsBuilder: (TextEditingValue value) {
-            final query = value.text.trim().toLowerCase();
-            if (query.isEmpty) return const Iterable<Member>.empty();
-            return state.members.where((m) =>
-                (m.carteMembre?.toLowerCase().contains(query) ?? false) ||
-                m.username.toLowerCase().contains(query));
-          },
-          onSelected: (Member selection) {
-            setState(() => _selectedMember = selection);
-            _reload();
-          },
-          fieldViewBuilder: (context, controller, focusNode, onSubmitted) {
-            return TextField(
-              controller: controller,
-              focusNode: focusNode,
-              decoration: InputDecoration(
-                labelText: "Numéro de carte ou nom du membre",
-                hintText: "Tapez pour rechercher...",
-                prefixIcon: const Icon(Icons.badge_outlined),
-                filled: true,
-                fillColor: Colors.grey[100],
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(15),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-            );
-          },
-          optionsViewBuilder: (context, onSelected, options) {
-            final screenWidth = MediaQuery.of(context).size.width;
-            return Align(
-              alignment: Alignment.topLeft,
-              child: Material(
-                elevation: 4,
-                borderRadius: BorderRadius.circular(15),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                      maxHeight: 220,
-                      maxWidth: screenWidth < 360 ? screenWidth - 40 : 320),
-                  child: ListView.builder(
-                    padding: EdgeInsets.zero,
-                    shrinkWrap: true,
-                    itemCount: options.length,
-                    itemBuilder: (context, index) {
-                      final option = options.elementAt(index);
-                      return ListTile(
-                        dense: true,
-                        leading: const Icon(Icons.person_outline,
-                            color: Color(0xfff08024)),
-                        title: Text(option.displayName),
-                        onTap: () => onSelected(option),
-                      );
-                    },
+    return LayoutBuilder(builder: (context, constraints) {
+      final fieldWidth = constraints.maxWidth;
+      return BlocBuilder<MembersCubit, MembersState>(
+        builder: (context, state) {
+          return Autocomplete<Member>(
+            initialValue: TextEditingValue(
+              text: _selectedMember?.displayName ?? '',
+            ),
+            displayStringForOption: (m) => m.displayName,
+            optionsBuilder: (TextEditingValue value) {
+              final query = value.text.trim().toLowerCase();
+              if (query.isEmpty) return const Iterable<Member>.empty();
+              return state.members.where((m) =>
+                  (m.carteMembre?.toLowerCase().contains(query) ?? false) ||
+                  m.username.toLowerCase().contains(query));
+            },
+            onSelected: (Member selection) {
+              setState(() => _selectedMember = selection);
+              _reload();
+            },
+            fieldViewBuilder: (context, controller, focusNode, onSubmitted) {
+              return TextField(
+                controller: controller,
+                focusNode: focusNode,
+                decoration: InputDecoration(
+                  labelText: "Numéro de carte ou nom du membre",
+                  hintText: "Tapez pour rechercher...",
+                  prefixIcon: const Icon(Icons.badge_outlined),
+                  filled: true,
+                  fillColor: Colors.grey[100],
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(15),
+                    borderSide: BorderSide.none,
                   ),
                 ),
-              ),
-            );
-          },
-        );
-      },
-    );
+              );
+            },
+            optionsViewBuilder: (context, onSelected, options) {
+              return Align(
+                alignment: Alignment.topLeft,
+                child: Material(
+                  elevation: 4,
+                  borderRadius: BorderRadius.circular(15),
+                  child: ConstrainedBox(
+                    constraints:
+                        BoxConstraints(maxHeight: 220, maxWidth: fieldWidth),
+                    child: ListView.builder(
+                      padding: EdgeInsets.zero,
+                      shrinkWrap: true,
+                      itemCount: options.length,
+                      itemBuilder: (context, index) {
+                        final option = options.elementAt(index);
+                        return ListTile(
+                          dense: true,
+                          leading: const Icon(Icons.person_outline,
+                              color: Color(0xfff08024)),
+                          title: Text(option.displayName),
+                          onTap: () => onSelected(option),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      );
+    });
   }
 
   Widget _buildYearSelector() {
