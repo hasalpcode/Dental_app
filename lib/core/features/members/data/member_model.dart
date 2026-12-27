@@ -14,6 +14,7 @@ class MemberModel extends Member {
     int? roleId,
     String? role,
     String? situationMatrimoniale,
+    String? photoUrl,
   }) : super(
           membreId: membreId,
           userId: userId,
@@ -27,6 +28,7 @@ class MemberModel extends Member {
           roleId: roleId,
           role: role,
           situationMatrimoniale: situationMatrimoniale,
+          photoUrl: photoUrl,
         );
 
   factory MemberModel.fromJson(Map<String, dynamic> json) {
@@ -45,6 +47,7 @@ class MemberModel extends Member {
       roleId: json['roleId']?.toInt() ?? null,
       role: json['role']?.toString() ?? json['roleName']?.toString(),
       situationMatrimoniale: json['situationMatrimoniale']?.toString(),
+      photoUrl: json['photoUrl']?.toString(),
     );
   }
 
@@ -82,6 +85,7 @@ class MemberModel extends Member {
       roleId: member.roleId,
       role: member.role,
       situationMatrimoniale: member.situationMatrimoniale,
+      photoUrl: member.photoUrl,
     );
   }
 }

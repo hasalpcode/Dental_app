@@ -39,6 +39,26 @@ class AuthProvider extends ChangeNotifier {
     return 'Une erreur est survenue. Vérifiez votre connexion et réessayez.';
   }
 
+  /// Traduit une erreur de changement de mot de passe : contrairement à
+  /// _safeAuthError, l'utilisateur est déjà authentifié et le message
+  /// backend (ex. "Mot de passe actuel incorrect") est du texte simple
+  /// utile à afficher tel quel, pas un corps JSON à cacher.
+  String _safePasswordChangeError(Object e) {
+    if (kDebugMode) {
+      // ignore: avoid_print
+      print('Change password error: $e');
+    }
+    if (e is ApiException) {
+      if (e.statusCode == 400 && e.body.isNotEmpty) {
+        return e.body;
+      }
+      if (e.statusCode == 401) {
+        return 'Session expirée, veuillez vous reconnecter';
+      }
+    }
+    return 'Une erreur est survenue. Vérifiez votre connexion et réessayez.';
+  }
+
   bool isLoading = false;
   User? user;
   String? error;
@@ -174,6 +194,42 @@ class AuthProvider extends ChangeNotifier {
     }
     notifyListeners();
     return true;
+  }
+
+  bool isChangingPassword = false;
+  String? passwordChangeError;
+
+  /// Change le mot de passe du compte connecté. Retourne true en cas de
+  /// succès ; sinon [passwordChangeError] porte un message affichable.
+  Future<bool> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final currentUser = user;
+    if (currentUser == null) {
+      passwordChangeError = 'Utilisateur non connecté';
+      notifyListeners();
+      return false;
+    }
+
+    isChangingPassword = true;
+    passwordChangeError = null;
+    notifyListeners();
+
+    try {
+      await authRepository.changePassword(
+        userId: currentUser.userId,
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+      );
+      return true;
+    } catch (e) {
+      passwordChangeError = _safePasswordChangeError(e);
+      return false;
+    } finally {
+      isChangingPassword = false;
+      notifyListeners();
+    }
   }
 
   Future<bool> signup({

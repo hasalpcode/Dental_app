@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dental_app/core/features/members/data/data_remote_source.dart';
 import 'package:dental_app/core/features/members/data/data_source_local.dart';
 import 'package:dental_app/core/features/members/data/member_model.dart';
@@ -36,5 +38,10 @@ class MemberRepositoryImpl implements MemberRepository {
   @override
   Future<void> deleteMember(int id) async {
     return await dataSource.deleteMember(id);
+  }
+
+  @override
+  Future<String> uploadMemberPhoto(int memberId, File photo) async {
+    return await dataSource.uploadMemberPhoto(memberId, photo);
   }
 }

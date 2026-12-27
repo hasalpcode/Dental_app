@@ -1,10 +1,19 @@
+import 'dart:io';
+
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dental_app/core/features/auth/domain/entities/user_entity.dart';
 import 'package:dental_app/core/features/auth/presentation/login_page.dart';
 import 'package:dental_app/core/features/auth/providers/auth_provider.dart';
+import 'package:dental_app/core/features/members/data/data_remote_source.dart';
+import 'package:dental_app/core/features/members/data/member_repository_impl.dart';
+import 'package:dental_app/core/features/members/domain/entity/member.dart';
+import 'package:dental_app/core/features/members/domain/usecases/get_my_member.dart';
+import 'package:dental_app/core/helpers/api_client.dart';
 import 'package:dental_app/core/helpers/user_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -25,6 +34,12 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   String? _subdomain;
+  Member? _member;
+  bool _uploadingPhoto = false;
+
+  final _memberRepository =
+      MemberRepositoryImpl(MemberRemoteDataSource(ApiClient.instance));
+  final _picker = ImagePicker();
 
   @override
   void initState() {
@@ -32,6 +47,56 @@ class _ProfilePageState extends State<ProfilePage> {
     UserStorage.getSubdomain().then((v) {
       if (mounted) setState(() => _subdomain = v);
     });
+    _loadMember();
+  }
+
+  Future<void> _loadMember() async {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    final userId = auth.user?.userId;
+    if (userId == null) return;
+
+    final member = await GetMyMember(_memberRepository).call(userId);
+    if (mounted) setState(() => _member = member);
+  }
+
+  Future<void> _pickAndUploadPhoto() async {
+    final member = _member;
+    if (member == null || member.membreId == null) return;
+
+    final picked =
+        await _picker.pickImage(source: ImageSource.gallery, imageQuality: 85);
+    if (picked == null) return;
+
+    setState(() => _uploadingPhoto = true);
+    try {
+      final photoUrl = await _memberRepository.uploadMemberPhoto(
+          member.membreId!, File(picked.path));
+      if (!mounted) return;
+      setState(() {
+        _member = Member(
+          membreId: member.membreId,
+          userId: member.userId,
+          username: member.username,
+          tel: member.tel,
+          addresse: member.addresse,
+          bureauId: member.bureauId,
+          posteId: member.posteId,
+          dateAdhesion: member.dateAdhesion,
+          carteMembre: member.carteMembre,
+          roleId: member.roleId,
+          role: member.role,
+          situationMatrimoniale: member.situationMatrimoniale,
+          photoUrl: photoUrl,
+        );
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erreur lors de l\'envoi de la photo: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _uploadingPhoto = false);
+    }
   }
 
   String _initials(String name) {
@@ -44,8 +109,6 @@ class _ProfilePageState extends State<ProfilePage> {
 
   String _formatDate(DateTime d) =>
       '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
-
-  String _formatId(int id) => id.toString().padLeft(6, '0');
 
   @override
   Widget build(BuildContext context) {
@@ -84,9 +147,11 @@ class _ProfilePageState extends State<ProfilePage> {
               phone: widget.email,
               tenant: _subdomain ?? '—',
               user: user,
+              member: _member,
               initials: _initials(widget.fullName),
               formatDate: _formatDate,
-              formatId: _formatId,
+              uploadingPhoto: _uploadingPhoto,
+              onPickPhoto: _pickAndUploadPhoto,
             ),
 
             const SizedBox(height: 24),
@@ -95,6 +160,31 @@ class _ProfilePageState extends State<ProfilePage> {
             _InfoCard(user: user, phone: widget.email),
 
             const SizedBox(height: 24),
+
+            // ── Changer le mot de passe ──────────────────────────────────
+            SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: OutlinedButton.icon(
+                onPressed: () => showDialog(
+                  context: context,
+                  builder: (_) => const _ChangePasswordDialog(),
+                ),
+                icon: const Icon(Icons.lock_outline_rounded,
+                    color: Color(0xfff08024)),
+                label: const Text('Changer le mot de passe',
+                    style: TextStyle(
+                        color: Color(0xfff08024),
+                        fontWeight: FontWeight.w600)),
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: Color(0xfff08024), width: 1.2),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 12),
 
             // ── Déconnexion ───────────────────────────────────────────────
             SizedBox(
@@ -141,18 +231,22 @@ class _MemberCard extends StatelessWidget {
   final String phone;
   final String tenant;
   final User? user;
+  final Member? member;
   final String initials;
   final String Function(DateTime) formatDate;
-  final String Function(int) formatId;
+  final bool uploadingPhoto;
+  final VoidCallback onPickPhoto;
 
   const _MemberCard({
     required this.name,
     required this.phone,
     required this.tenant,
     required this.user,
+    required this.member,
     required this.initials,
     required this.formatDate,
-    required this.formatId,
+    required this.uploadingPhoto,
+    required this.onPickPhoto,
   });
 
   @override
@@ -206,25 +300,82 @@ class _MemberCard extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    // Avatar photo (placeholder initiales)
-                    Container(
-                      width: 58,
-                      height: 58,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white.withOpacity(0.2),
-                        border: Border.all(
-                            color: Colors.white.withOpacity(0.5), width: 2),
-                      ),
-                      child: Center(
-                        child: Text(
-                          initials,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
+                    // Avatar : photo d'identité si présente, sinon initiales
+                    GestureDetector(
+                      onTap: member?.membreId == null ? null : onPickPhoto,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Container(
+                            width: 58,
+                            height: 58,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.white.withOpacity(0.2),
+                              border: Border.all(
+                                  color: Colors.white.withOpacity(0.5),
+                                  width: 2),
+                            ),
+                            child: ClipOval(
+                              child: uploadingPhoto
+                                  ? const Center(
+                                      child: SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    )
+                                  : (member?.photoUrl != null &&
+                                          member!.photoUrl!.isNotEmpty)
+                                      ? CachedNetworkImage(
+                                          imageUrl: member!.photoUrl!,
+                                          fit: BoxFit.cover,
+                                          width: 58,
+                                          height: 58,
+                                          errorWidget: (_, __, ___) => Center(
+                                            child: Text(
+                                              initials,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 22,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ),
+                                        )
+                                      : Center(
+                                          child: Text(
+                                            initials,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 22,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ),
+                            ),
                           ),
-                        ),
+                          if (member?.membreId != null)
+                            Positioned(
+                              bottom: -2,
+                              right: -2,
+                              child: Container(
+                                width: 20,
+                                height: 20,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: const Color(0xfff08024),
+                                  border: Border.all(
+                                      color: Colors.white, width: 1.5),
+                                ),
+                                child: const Icon(Icons.camera_alt_rounded,
+                                    size: 11, color: Colors.white),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
 
@@ -301,7 +452,10 @@ class _MemberCard extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          user != null ? formatId(user!.userId) : '------',
+                          (member?.carteMembre != null &&
+                                  member!.carteMembre!.isNotEmpty)
+                              ? member!.carteMembre!
+                              : '------',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 20,
@@ -339,18 +493,10 @@ class _MemberCard extends StatelessWidget {
 
                 const SizedBox(height: 4),
 
-                // ── Ligne 3 : rôle + date ─────────────────────────────
+                // ── Ligne 3 : date d'adhésion ──────────────────────────
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    Text(
-                      user?.role.name.toUpperCase() ?? '',
-                      style: TextStyle(
-                        color: Colors.white.withOpacity(0.5),
-                        fontSize: 10,
-                        letterSpacing: 1.5,
-                      ),
-                    ),
-                    const Spacer(),
                     Text(
                       user != null
                           ? 'Membre depuis ${formatDate(user!.dateInscription)}'
@@ -491,4 +637,167 @@ class _InfoCard extends StatelessWidget {
 
   String _fmt(DateTime d) =>
       '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+}
+
+// ── Dialogue "Changer le mot de passe" ──────────────────────────────────────
+
+class _ChangePasswordDialog extends StatefulWidget {
+  const _ChangePasswordDialog();
+
+  @override
+  State<_ChangePasswordDialog> createState() => _ChangePasswordDialogState();
+}
+
+class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _currentCtrl = TextEditingController();
+  final _newCtrl = TextEditingController();
+  final _confirmCtrl = TextEditingController();
+
+  bool _obscureCurrent = true;
+  bool _obscureNew = true;
+  bool _obscureConfirm = true;
+
+  @override
+  void dispose() {
+    _currentCtrl.dispose();
+    _newCtrl.dispose();
+    _confirmCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    final success = await auth.changePassword(
+      currentPassword: _currentCtrl.text,
+      newPassword: _newCtrl.text,
+    );
+
+    if (!mounted) return;
+
+    if (success) {
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Mot de passe modifié avec succès'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    }
+    // En cas d'échec, pas d'action ici : passwordChangeError déclenche déjà
+    // notifyListeners(), et build() écoute via Provider.of(context) non-listen:false.
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = Provider.of<AuthProvider>(context);
+
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      title: const Text('Changer le mot de passe',
+          style: TextStyle(fontWeight: FontWeight.bold)),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _field(
+                controller: _currentCtrl,
+                label: 'Mot de passe actuel',
+                obscure: _obscureCurrent,
+                toggleObscure: () =>
+                    setState(() => _obscureCurrent = !_obscureCurrent),
+                validator: (v) =>
+                    (v == null || v.isEmpty) ? 'Champ obligatoire' : null,
+              ),
+              const SizedBox(height: 14),
+              _field(
+                controller: _newCtrl,
+                label: 'Nouveau mot de passe',
+                obscure: _obscureNew,
+                toggleObscure: () => setState(() => _obscureNew = !_obscureNew),
+                validator: (v) {
+                  if (v == null || v.isEmpty) return 'Champ obligatoire';
+                  if (v.length < 4) return 'Au moins 4 caractères';
+                  return null;
+                },
+              ),
+              const SizedBox(height: 14),
+              _field(
+                controller: _confirmCtrl,
+                label: 'Confirmer le nouveau mot de passe',
+                obscure: _obscureConfirm,
+                toggleObscure: () =>
+                    setState(() => _obscureConfirm = !_obscureConfirm),
+                validator: (v) {
+                  if (v == null || v.isEmpty) return 'Champ obligatoire';
+                  if (v != _newCtrl.text) {
+                    return 'Les mots de passe ne correspondent pas';
+                  }
+                  return null;
+                },
+              ),
+              if (auth.passwordChangeError != null) ...[
+                const SizedBox(height: 14),
+                Text(
+                  auth.passwordChangeError!,
+                  style: const TextStyle(color: Colors.red, fontSize: 13),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: auth.isChangingPassword
+              ? null
+              : () => Navigator.of(context).pop(),
+          child: const Text('Annuler'),
+        ),
+        ElevatedButton(
+          onPressed: auth.isChangingPassword ? null : _submit,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xfff08024),
+            foregroundColor: Colors.white,
+          ),
+          child: auth.isChangingPassword
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: Colors.white),
+                )
+              : const Text('Valider'),
+        ),
+      ],
+    );
+  }
+
+  Widget _field({
+    required TextEditingController controller,
+    required String label,
+    required bool obscure,
+    required VoidCallback toggleObscure,
+    required String? Function(String?) validator,
+  }) {
+    return TextFormField(
+      controller: controller,
+      obscureText: obscure,
+      validator: validator,
+      decoration: InputDecoration(
+        labelText: label,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        suffixIcon: IconButton(
+          icon: Icon(obscure ? Icons.visibility_off : Icons.visibility,
+              size: 20),
+          onPressed: toggleObscure,
+        ),
+      ),
+    );
+  }
 }
