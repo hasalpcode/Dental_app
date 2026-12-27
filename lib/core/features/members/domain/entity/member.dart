@@ -11,6 +11,7 @@ class Member {
   final int? roleId;
   final String? role;
   final String? situationMatrimoniale;
+  final String? photoUrl;
 
   Member({
     this.membreId,
@@ -25,6 +26,7 @@ class Member {
     this.roleId,
     this.role,
     this.situationMatrimoniale,
+    this.photoUrl,
   });
 
   String get displayName {

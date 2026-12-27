@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:dental_app/core/features/members/data/member_model.dart';
 import 'package:dental_app/core/helpers/api_client.dart';
 import 'package:dental_app/core/helpers/user_storage.dart';
@@ -127,5 +128,23 @@ class MemberRemoteDataSource {
     if (response.statusCode != 200 && response.statusCode != 204) {
       throw Exception('Erreur suppression membre: ${response.statusCode}');
     }
+  }
+
+  /// Upload la photo d'identité d'un membre (remplace l'ancienne côté
+  /// backend) — voir POST /api/membrephotos/{memberId}/photo, chemin
+  /// volontairement distinct de /api/membres (réservé ADMIN en écriture).
+  /// Retourne l'URL Cloudinary de la nouvelle photo.
+  Future<String> uploadMemberPhoto(int memberId, File photo) async {
+    final streamed = await client.multipartUpload(
+      '/member-service/api/membrephotos/$memberId/photo',
+      file: photo,
+      fileField: 'file',
+    );
+
+    final body = await streamed.stream.bytesToString();
+    if (streamed.statusCode != 200 && streamed.statusCode != 201) {
+      throw Exception('Erreur upload photo: ${streamed.statusCode} - $body');
+    }
+    return jsonDecode(body)['photoUrl'] as String;
   }
 }

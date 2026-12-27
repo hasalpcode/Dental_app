@@ -40,6 +40,19 @@ class AuthRepositoryImpl implements AuthRepository {
     return _toUser(userModel);
   }
 
+  @override
+  Future<void> changePassword({
+    required int userId,
+    required String currentPassword,
+    required String newPassword,
+  }) {
+    return remoteDataSource.changePassword(
+      userId: userId,
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+    );
+  }
+
   User _toUser(UserModel userModel) {
     return User(
       userId: userModel.user.userId,

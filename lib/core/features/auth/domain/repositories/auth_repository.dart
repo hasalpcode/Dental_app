@@ -14,4 +14,12 @@ abstract class AuthRepository {
     required String email,
     required String password,
   });
+
+  /// Change le mot de passe du compte connecté (vérifie l'ancien côté
+  /// backend avant d'enregistrer le nouveau).
+  Future<void> changePassword({
+    required int userId,
+    required String currentPassword,
+    required String newPassword,
+  });
 }

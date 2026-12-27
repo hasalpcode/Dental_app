@@ -111,4 +111,26 @@ class AuthRemoteDataSource {
       throw ApiException(response.statusCode, response.body);
     }
   }
+
+  /// Change le mot de passe du compte connecté — voir PATCH
+  /// /users/{userId}/password côté user-service (vérifie currentPassword
+  /// avant d'enregistrer newPassword).
+  Future<void> changePassword({
+    required int userId,
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final response = await client.patch(
+      '/user-service/users/$userId/password',
+      body: {
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
+        'confirmPassword': newPassword,
+      },
+    );
+
+    if (response.statusCode != 200) {
+      throw ApiException(response.statusCode, response.body);
+    }
+  }
 }
