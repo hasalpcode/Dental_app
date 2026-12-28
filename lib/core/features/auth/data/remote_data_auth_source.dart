@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dental_app/core/features/auth/data/membership_model.dart';
+import 'package:dental_app/core/features/auth/data/role_option_model.dart';
 import 'package:dental_app/core/features/auth/data/tenant_option_model.dart';
 import 'package:dental_app/core/features/auth/data/user_model.dart';
 import 'package:dental_app/core/helpers/api_client.dart' show ApiClient, ApiException;
@@ -10,6 +11,20 @@ class AuthRemoteDataSource {
   final ApiClient client;
 
   AuthRemoteDataSource(this.client);
+
+  /// Liste des rôles disponibles (table globale) — permet de résoudre un
+  /// role_id par nom plutôt que de le coder en dur côté client.
+  Future<List<RoleOption>> getRoles() async {
+    final response = await client.get('/user-service/roles');
+
+    if (response.statusCode == 200) {
+      final List data = jsonDecode(response.body);
+      return data.map((e) => RoleOption.fromJson(e)).toList();
+    } else {
+      throw Exception(
+          'Erreur récupération des rôles disponibles: ${response.statusCode} - ${response.body}');
+    }
+  }
 
   /// Change le rôle d'un membre au sein du tenant courant (Membership.role
   /// — celui qui détermine réellement les droits, pas le rôle global

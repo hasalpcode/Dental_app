@@ -5,13 +5,26 @@ import 'package:dental_app/core/helpers/api_client.dart';
 import 'package:dental_app/core/helpers/user_storage.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 
-
-const int _defaultMemberRoleId = 2;
-
 class MemberRemoteDataSource {
   final ApiClient client;
 
   MemberRemoteDataSource(this.client);
+
+
+  Future<int> _resolveRoleId(String name) async {
+    final response = await client.get('/user-service/roles');
+    if (response.statusCode != 200) {
+      throw Exception(
+          'Erreur récupération des rôles: ${response.statusCode} - ${response.body}');
+    }
+    final List data = jsonDecode(response.body);
+    for (final r in data) {
+      if ((r['name'] ?? '').toString().toUpperCase() == name) {
+        return r['roleId'] as int;
+      }
+    }
+    throw Exception('Rôle "$name" introuvable côté backend');
+  }
 
   Future<List<MemberModel>> getMembers() async {
     final response = await client.get('/member-service/api/membres');
@@ -67,12 +80,14 @@ class MemberRemoteDataSource {
     final tenantId = await UserStorage.getTenantId();
     if (tenantId == null) throw Exception('Tenant introuvable');
 
+    final userRoleId = await _resolveRoleId('USER');
+
     final membershipResponse = await client.post(
       '/user-service/memberships',
       body: {
         "tenantId": tenantId,
         "userId": member.userId,
-        "roleId": _defaultMemberRoleId,
+        "roleId": userRoleId,
       },
     );
     if (membershipResponse.statusCode != 200 &&
