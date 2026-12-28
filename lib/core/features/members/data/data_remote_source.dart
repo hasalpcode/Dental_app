@@ -5,9 +5,8 @@ import 'package:dental_app/core/helpers/api_client.dart';
 import 'package:dental_app/core/helpers/user_storage.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 
-/// role_id 1 = USER (table role) — rôle par défaut d'un membre nouvellement
-/// ajouté ; promu ensuite via AuthRemoteDataSource.updateUserRole si besoin.
-const int _defaultMemberRoleId = 1;
+
+const int _defaultMemberRoleId = 2;
 
 class MemberRemoteDataSource {
   final ApiClient client;
