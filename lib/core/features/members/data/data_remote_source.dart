@@ -10,10 +10,7 @@ class MemberRemoteDataSource {
 
   MemberRemoteDataSource(this.client);
 
-  /// Résout un role_id par son nom via GET /user-service/roles, plutôt que
-  /// de coder en dur un id - un id en dur (USER=1) avait déjà fait créer
-  /// tous les nouveaux membres en ADMIN en prod, le role_id réel de USER
-  /// n'étant pas le même sur toutes les bases.
+
   Future<int> _resolveRoleId(String name) async {
     final response = await client.get('/user-service/roles');
     if (response.statusCode != 200) {
