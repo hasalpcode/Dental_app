@@ -438,56 +438,56 @@ class _LoginPageState extends State<LoginPage>
                               const SizedBox(height: 16),
 
                               // Liens secondaires
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  TextButton(
-                                    onPressed: () {},
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: Colors.grey.shade500,
-                                      padding: EdgeInsets.zero,
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                    ),
-                                    child: const Text('Mot de passe oublié ?',
-                                        style: TextStyle(fontSize: 12)),
-                                  ),
-                                  TextButton(
-                                    onPressed: () => Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                          builder: (_) =>
-                                              const SuperAdminLoginPage()),
-                                    ),
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: Colors.grey.shade400,
-                                      padding: EdgeInsets.zero,
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                    ),
-                                    child: const Text('Console plateforme',
-                                        style: TextStyle(fontSize: 11)),
-                                  ),
-                                  // TextButton(
-                                  //   onPressed: () => Navigator.push(
-                                  //     context,
-                                  //     MaterialPageRoute(
-                                  //         builder: (_) => const SignupPage()),
-                                  //   ),
-                                  //   style: TextButton.styleFrom(
-                                  //     foregroundColor: _teal,
-                                  //     padding: EdgeInsets.zero,
-                                  //     tapTargetSize:
-                                  //         MaterialTapTargetSize.shrinkWrap,
-                                  //   ),
-                                  //   child: const Text('Créer une caisse →',
-                                  //       style: TextStyle(
-                                  //           fontSize: 12,
-                                  //           fontWeight: FontWeight.w700)),
-                                  // ),
-                                ],
-                              ),
+                              // Row(
+                              //   mainAxisAlignment:
+                              //       MainAxisAlignment.spaceBetween,
+                              //   children: [
+                              //     // TextButton(
+                              //     //   onPressed: () {},
+                              //     //   style: TextButton.styleFrom(
+                              //     //     foregroundColor: Colors.grey.shade500,
+                              //     //     padding: EdgeInsets.zero,
+                              //     //     tapTargetSize:
+                              //     //         MaterialTapTargetSize.shrinkWrap,
+                              //     //   ),
+                              //     //   child: const Text('Mot de passe oublié ?',
+                              //     //       style: TextStyle(fontSize: 12)),
+                              //     // ),
+                              //     // TextButton(
+                              //     //   onPressed: () => Navigator.push(
+                              //     //     context,
+                              //     //     MaterialPageRoute(
+                              //     //         builder: (_) =>
+                              //     //             const SuperAdminLoginPage()),
+                              //     //   ),
+                              //     //   style: TextButton.styleFrom(
+                              //     //     foregroundColor: Colors.grey.shade400,
+                              //     //     padding: EdgeInsets.zero,
+                              //     //     tapTargetSize:
+                              //     //         MaterialTapTargetSize.shrinkWrap,
+                              //     //   ),
+                              //     //   child: const Text('Console plateforme',
+                              //     //       style: TextStyle(fontSize: 11)),
+                              //     // ),
+                              //     // TextButton(
+                              //     //   onPressed: () => Navigator.push(
+                              //     //     context,
+                              //     //     MaterialPageRoute(
+                              //     //         builder: (_) => const SignupPage()),
+                              //     //   ),
+                              //     //   style: TextButton.styleFrom(
+                              //     //     foregroundColor: _teal,
+                              //     //     padding: EdgeInsets.zero,
+                              //     //     tapTargetSize:
+                              //     //         MaterialTapTargetSize.shrinkWrap,
+                              //     //   ),
+                              //     //   child: const Text('Créer une caisse →',
+                              //     //       style: TextStyle(
+                              //     //           fontSize: 12,
+                              //     //           fontWeight: FontWeight.w700)),
+                              //     // ),
+                              //   ],
+                              // ),
                             ],
                           ),
                         ),
