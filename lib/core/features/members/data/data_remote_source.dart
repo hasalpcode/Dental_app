@@ -5,13 +5,7 @@ import 'package:dental_app/core/helpers/api_client.dart';
 import 'package:dental_app/core/helpers/user_storage.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 
-/// role_id 2 = USER (table role) — rôle par défaut d'un membre nouvellement
-/// ajouté ; promu ensuite via AuthRemoteDataSource.updateUserRole si besoin.
-/// ATTENTION : cet id est codé en dur côté client, pas résolu par nom - si
-/// la table role est un jour réordonnée/reseedée, cette valeur doit être
-/// mise à jour en conséquence (bug vécu en prod : role_id=1 était ADMIN,
-/// pas USER, ce qui faisait créer chaque nouveau membre en ADMIN et
-/// épuisait le quota de 2 ADMIN/tenant dès le 2e ajout).
+
 const int _defaultMemberRoleId = 2;
 
 class MemberRemoteDataSource {
