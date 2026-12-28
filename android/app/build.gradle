@@ -54,6 +54,28 @@ android {
         versionName flutterVersionName
     }
 
+    // Flavors : meme codebase, point d'entree different par flavor. Le
+    // flavor par defaut ne peut pas s'appeler "main" - ca entre en conflit
+    // avec le source set Gradle "main" et casse la fusion des assets
+    // Flutter ("Multiple entries with same key: main=[]"). applicationId et
+    // nom d'app distincts pour s'installer comme deux apps a part sur le
+    // meme telephone.
+    //
+    //   App membre     : flutter build apk --flavor member    -t lib/main.dart
+    //   Console admin  : flutter build apk --flavor superadmin -t lib/main_superadmin.dart
+    flavorDimensions "app"
+    productFlavors {
+        member {
+            dimension "app"
+            resValue "string", "app_name", "dental_app"
+        }
+        superadmin {
+            dimension "app"
+            applicationIdSuffix ".superadmin"
+            resValue "string", "app_name", "Console Toulel"
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.
